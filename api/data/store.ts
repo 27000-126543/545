@@ -126,6 +126,8 @@ export interface Alert {
   createdAt: string
   acknowledgedAt: string
   acknowledgedBy: string
+  ventilationTriggered: boolean
+  backupACTriggered: boolean
 }
 
 export interface ThresholdLevels {
@@ -229,7 +231,7 @@ for (const room of rooms) {
         status,
         animalStrain: status === 'occupied' ? strains[randInt(0, strains.length - 1)] : '',
         disinfectionDate: status === 'disinfecting' ? daysAgo(randInt(0, 2)) : daysAgo(randInt(7, 30)),
-        nextAvailableDate: status === 'disinfecting' ? daysFromNow(randInt(1, 3)) : (status === 'available' ? isoNow : daysFromNow(randInt(10, 30))),
+        nextAvailableDate: status === 'disinfecting' ? daysFromNow(randInt(5, 7)) : (status === 'available' ? isoNow : daysFromNow(randInt(10, 30))),
       })
     }
   }
@@ -351,11 +353,11 @@ export let inventoryItems: InventoryItem[] = [
 ]
 
 export let alerts: Alert[] = [
-  { id: 'alert-01', roomId: 'room-01', type: 'temperature', level: 'warning', message: 'SPF-01室温偏高', value: 26.5, threshold: 26, acknowledged: false, createdAt: daysAgo(0.1), acknowledgedAt: '', acknowledgedBy: '' },
-  { id: 'alert-02', roomId: 'room-02', type: 'humidity', level: 'danger', message: 'SPF-02湿度超标', value: 75.2, threshold: 70, acknowledged: false, createdAt: daysAgo(0.2), acknowledgedAt: '', acknowledgedBy: '' },
-  { id: 'alert-03', roomId: 'room-03', type: 'ammonia', level: 'critical', message: 'SPF-03氨气浓度严重超标', value: 28.3, threshold: 25, acknowledged: false, createdAt: daysAgo(0.05), acknowledgedAt: '', acknowledgedBy: '' },
-  { id: 'alert-04', roomId: 'room-01', type: 'pressureDiff', level: 'warning', message: 'SPF-01压差偏低', value: 9.8, threshold: 10, acknowledged: true, createdAt: daysAgo(1), acknowledgedAt: daysAgo(0.9), acknowledgedBy: '王管理员' },
-  { id: 'alert-05', roomId: 'room-02', type: 'temperature', level: 'warning', message: 'SPF-02室温偏低', value: 19.5, threshold: 20, acknowledged: true, createdAt: daysAgo(2), acknowledgedAt: daysAgo(1.8), acknowledgedBy: '王管理员' },
+  { id: 'alert-01', roomId: 'room-01', type: 'temperature', level: 'warning', message: 'SPF-01室温偏高', value: 26.5, threshold: 26, acknowledged: false, createdAt: daysAgo(0.1), acknowledgedAt: '', acknowledgedBy: '', ventilationTriggered: true, backupACTriggered: false },
+  { id: 'alert-02', roomId: 'room-02', type: 'humidity', level: 'danger', message: 'SPF-02湿度超标', value: 75.2, threshold: 70, acknowledged: false, createdAt: daysAgo(0.2), acknowledgedAt: '', acknowledgedBy: '', ventilationTriggered: true, backupACTriggered: true },
+  { id: 'alert-03', roomId: 'room-03', type: 'ammonia', level: 'critical', message: 'SPF-03氨气浓度严重超标', value: 28.3, threshold: 25, acknowledged: false, createdAt: daysAgo(0.05), acknowledgedAt: '', acknowledgedBy: '', ventilationTriggered: true, backupACTriggered: true },
+  { id: 'alert-04', roomId: 'room-01', type: 'pressureDiff', level: 'warning', message: 'SPF-01压差偏低', value: 9.8, threshold: 10, acknowledged: true, createdAt: daysAgo(1), acknowledgedAt: daysAgo(0.9), acknowledgedBy: '王管理员', ventilationTriggered: true, backupACTriggered: false },
+  { id: 'alert-05', roomId: 'room-02', type: 'temperature', level: 'warning', message: 'SPF-02室温偏低', value: 19.5, threshold: 20, acknowledged: true, createdAt: daysAgo(2), acknowledgedAt: daysAgo(1.8), acknowledgedBy: '王管理员', ventilationTriggered: false, backupACTriggered: true },
 ]
 
 let nextEnvId = envRecords.length + 1
@@ -409,8 +411,10 @@ export function updateAnimal(id: string, updates: Partial<Animal>): Animal | nul
   return animals[idx]
 }
 
-export function addAlert(alert: Omit<Alert, 'id' | 'acknowledged' | 'acknowledgedAt' | 'acknowledgedBy'>): Alert {
-  const newAlert: Alert = { ...alert, id: `alert-${nextAlertId++}`, acknowledged: false, acknowledgedAt: '', acknowledgedBy: '' }
+export function addAlert(alert: Omit<Alert, 'id' | 'acknowledged' | 'acknowledgedAt' | 'acknowledgedBy' | 'ventilationTriggered' | 'backupACTriggered'>): Alert {
+  const ventilationTriggered = alert.level === 'danger' || alert.level === 'critical' || alert.type === 'ammonia' || alert.type === 'pressureDiff'
+  const backupACTriggered = alert.level === 'critical' || (alert.level === 'danger' && (alert.type === 'temperature' || alert.type === 'humidity'))
+  const newAlert: Alert = { ...alert, id: `alert-${nextAlertId++}`, acknowledged: false, acknowledgedAt: '', acknowledgedBy: '', ventilationTriggered, backupACTriggered }
   alerts.unshift(newAlert)
   return newAlert
 }

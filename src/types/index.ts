@@ -140,6 +140,8 @@ export interface Alert {
   createdAt: string
   acknowledgedAt: string
   acknowledgedBy: string
+  ventilationTriggered: boolean
+  backupACTriggered: boolean
 }
 
 export interface Thresholds {

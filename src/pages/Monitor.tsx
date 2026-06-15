@@ -180,7 +180,7 @@ export default function Monitor() {
               )}
               {filteredIVC.map((ivc) => (
                 <tr key={ivc.rackId} className="border-b border-[#1e3050]/50 hover:bg-[#0a1628]/50 transition-colors">
-                  <td className="py-2.5 px-3 font-mono-data text-slate-300">Rack-{String(ivc.rackIndex + 1).padStart(2, '0')}</td>
+                  <td className="py-2.5 px-3 font-mono-data text-slate-300">{ivc.rackIndex}号笼架</td>
                   <td className="py-2.5 px-3 font-mono-data text-slate-300">{ivc.fanSpeed} <span className="text-slate-600">RPM</span></td>
                   <td className="py-2.5 px-3 font-mono-data text-slate-300">{ivc.supplyTemp.toFixed(1)}°C</td>
                   <td className="py-2.5 px-3 font-mono-data text-slate-300">{ivc.returnTemp.toFixed(1)}°C</td>

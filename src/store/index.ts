@@ -40,6 +40,7 @@ interface AppState {
   updateAnimalStatus: (id: string, status: string) => Promise<void>
 
   assignMaintenance: (id: string, team: string) => Promise<void>
+  startMaintenance: (id: string) => Promise<void>
   completeMaintenance: (id: string) => Promise<void>
   autoGenerateMaintenance: () => Promise<void>
 
@@ -270,6 +271,15 @@ export const useAppStore = create<AppState>((set, get) => ({
       await apiFetch<any>(`/maintenance/${id}/assign`, {
         method: 'PUT',
         body: JSON.stringify({ assignee: team }),
+      })
+      await get().fetchAll()
+    } catch {}
+  },
+
+  startMaintenance: async (id) => {
+    try {
+      await apiFetch<any>(`/maintenance/${id}/start`, {
+        method: 'PUT',
       })
       await get().fetchAll()
     } catch {}

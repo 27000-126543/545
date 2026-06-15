@@ -17,7 +17,7 @@ const ASSIGNEES = ['张师傅', '李师傅', '王师傅']
 type StatusFilter = '' | 'pending' | 'assigned' | 'in_progress' | 'completed'
 
 export default function Maintenance() {
-  const { equipment, maintenanceOrders, loading, autoGenerateMaintenance, assignMaintenance, completeMaintenance } = useAppStore()
+  const { equipment, maintenanceOrders, loading, autoGenerateMaintenance, assignMaintenance, startMaintenance, completeMaintenance } = useAppStore()
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('')
   const [assigningId, setAssigningId] = useState<string | null>(null)
   const [selectedAssignee, setSelectedAssignee] = useState(ASSIGNEES[0])
@@ -31,7 +31,7 @@ export default function Maintenance() {
     return {
       totalEquipment: equipment.length,
       pending: maintenanceOrders.filter(o => o.status === 'pending').length,
-      inProgress: maintenanceOrders.filter(o => o.status === 'in_progress').length,
+      inProgress: maintenanceOrders.filter(o => o.status === 'assigned' || o.status === 'in_progress').length,
       completedMonth: thisMonth.length,
     }
   }, [equipment, maintenanceOrders])
@@ -174,6 +174,9 @@ export default function Maintenance() {
                   </div>
                   <div className="text-[10px] text-slate-600">
                     创建: {format(new Date(order.createdAt), 'yyyy-MM-dd HH:mm')}
+                    {order.completedDate && (
+                      <> · 完成: {format(new Date(order.completedDate), 'yyyy-MM-dd HH:mm')}</>
+                    )}
                   </div>
                 </div>
 
@@ -184,6 +187,14 @@ export default function Maintenance() {
                       className="rounded-lg bg-amber-500/15 border border-amber-500/30 px-3 py-1.5 text-xs font-medium text-amber-400 hover:bg-amber-500/25 transition-colors"
                     >
                       分配班组
+                    </button>
+                  )}
+                  {order.status === 'assigned' && (
+                    <button
+                      onClick={() => startMaintenance(order.id)}
+                      className="rounded-lg bg-blue-500/15 border border-blue-500/30 px-3 py-1.5 text-xs font-medium text-blue-400 hover:bg-blue-500/25 transition-colors"
+                    >
+                      开始处理
                     </button>
                   )}
                   {order.status === 'in_progress' && (

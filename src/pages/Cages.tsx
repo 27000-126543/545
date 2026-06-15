@@ -51,6 +51,7 @@ export default function Cages() {
   const [showAlloc, setShowAlloc] = useState(false)
   const [form, setForm] = useState({ strain: STRAINS[0], experimentType: 'drug_admin' as string, isolationLevel: 'standard' as string })
   const [submitting, setSubmitting] = useState(false)
+  const [allocResult, setAllocResult] = useState<{ cage: Cage; isolationLevel: string; matchReason: string } | null>(null)
 
   const stats = useMemo(() => ({
     total: cages.length,
@@ -70,7 +71,22 @@ export default function Cages() {
 
   const handleAllocate = async () => {
     setSubmitting(true)
-    await allocateCage(form)
+    try {
+      const res = await fetch('/api/cages/allocate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      })
+      const json = await res.json()
+      if (json.success && json.data) {
+        setAllocResult({
+          cage: json.data as Cage,
+          isolationLevel: json.isolationLevel || form.isolationLevel,
+          matchReason: json.matchReason || '分配成功',
+        })
+        await allocateCage(form)
+      }
+    } catch {}
     setSubmitting(false)
     setShowAlloc(false)
   }
@@ -203,6 +219,54 @@ export default function Cages() {
                 </div>
               )
             })}
+          </div>
+        </div>
+      )}
+
+      {allocResult && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setAllocResult(null)} />
+          <div className="relative w-full max-w-sm bg-[#0f1b2d] border border-[#1e3050] rounded-2xl shadow-2xl p-6 animate-fade-in">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-semibold text-white font-heading">笼位分配结果</h3>
+              <button onClick={() => setAllocResult(null)} className="text-slate-400 hover:text-white">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3">
+                <div className="text-xs text-emerald-400 mb-1">分配笼位</div>
+                <div className="text-lg font-bold text-white font-mono-data">{allocResult.cage.id}</div>
+                <div className="text-xs text-slate-400 mt-1">
+                  {ROOM_MAP[allocResult.cage.roomId] || allocResult.cage.roomId} · 笼架 {allocResult.cage.rackId?.split('-').pop()}
+                </div>
+              </div>
+              <div className="rounded-lg border border-[#1e3050] bg-[#0a1628] p-3 space-y-2">
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-500">隔离级别</span>
+                  <span className={`font-medium ${
+                    allocResult.isolationLevel === 'maximum' ? 'text-red-400' :
+                    allocResult.isolationLevel === 'enhanced' ? 'text-amber-400' : 'text-blue-400'
+                  }`}>
+                    {ISO_LABELS[allocResult.isolationLevel] || allocResult.isolationLevel}
+                  </span>
+                </div>
+                <div className="flex justify-between text-xs">
+                  <span className="text-slate-500">品系</span>
+                  <span className="text-slate-300">{allocResult.cage.animalStrain}</span>
+                </div>
+              </div>
+              <div className="rounded-lg border border-blue-500/20 bg-blue-500/5 p-3">
+                <div className="text-xs text-blue-400 mb-1">匹配策略</div>
+                <div className="text-sm text-slate-300">{allocResult.matchReason}</div>
+              </div>
+              <button
+                onClick={() => setAllocResult(null)}
+                className="w-full py-2 rounded-lg bg-blue-500 text-white text-sm font-medium hover:bg-blue-600 transition-colors"
+              >
+                确认
+              </button>
+            </div>
           </div>
         </div>
       )}

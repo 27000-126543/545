@@ -1,4 +1,4 @@
-import { X, AlertTriangle, Bell, Clock } from 'lucide-react'
+import { X, AlertTriangle, Bell, Clock, Fan, AirVent } from 'lucide-react'
 import { useAppStore } from '@/store'
 
 export default function AlertPanel({ onClose }: { onClose: () => void }) {
@@ -70,6 +70,27 @@ export default function AlertPanel({ onClose }: { onClose: () => void }) {
                 )}
               </div>
               <p className="text-sm text-slate-300 mt-2">{alert.message}</p>
+              <div className="flex items-center gap-3 mt-2">
+                {(alert.ventilationTriggered || alert.backupACTriggered) && (
+                  <div className="flex items-center gap-2">
+                    {alert.ventilationTriggered && (
+                      <span className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded ${alert.acknowledged ? 'bg-emerald-500/10 text-emerald-500/60' : 'bg-emerald-500/15 text-emerald-400'}`}>
+                        <Fan className="w-3 h-3" />
+                        通风已联动
+                      </span>
+                    )}
+                    {alert.backupACTriggered && (
+                      <span className={`inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded ${alert.acknowledged ? 'bg-cyan-500/10 text-cyan-500/60' : 'bg-cyan-500/15 text-cyan-400'}`}>
+                        <AirVent className="w-3 h-3" />
+                        备用空调已联动
+                      </span>
+                    )}
+                  </div>
+                )}
+                {!alert.ventilationTriggered && !alert.backupACTriggered && (
+                  <span className="text-[10px] text-slate-600">无联动触发</span>
+                )}
+              </div>
               <div className="flex items-center gap-1 mt-2 text-[10px] text-slate-500">
                 <Clock className="w-3 h-3" />
                 {new Date(alert.createdAt).toLocaleString('zh-CN')}

@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express'
-import { equipment, maintenanceOrders, users, addMaintenanceOrder, updateMaintenanceOrder } from '../data/store.js'
+import { equipment, maintenanceOrders, users, addMaintenanceOrder, updateMaintenanceOrder, type MaintenanceOrder } from '../data/store.js'
 
 const router = Router()
 
@@ -13,36 +13,27 @@ router.get('/', (req: Request, res: Response) => {
 })
 
 router.post('/auto-generate', (_req: Request, res: Response) => {
-  const overdue = equipment.filter(e => {
-    const next = new Date(e.nextMaintenanceDate)
-    return next <= new Date() && e.status !== 'maintenance'
-  })
+  const newOrders: MaintenanceOrder[] = []
 
-  const upcoming = equipment.filter(e => {
-    const next = new Date(e.nextMaintenanceDate)
-    const weekLater = new Date()
-    weekLater.setDate(weekLater.getDate() + 7)
-    return next > new Date() && next <= weekLater && e.status !== 'maintenance'
-  })
+  for (const eq of equipment) {
+    if (eq.runningHours < eq.maintenanceCycle) continue
+    if (eq.status === 'maintenance') continue
 
-  const newOrders = []
-  const allToCreate = [...overdue, ...upcoming]
-
-  for (const eq of allToCreate) {
     const existing = maintenanceOrders.find(
       m => m.equipmentId === eq.id && (m.status === 'pending' || m.status === 'assigned' || m.status === 'in_progress')
     )
     if (existing) continue
 
+    const ratio = eq.runningHours / eq.maintenanceCycle
     const order = addMaintenanceOrder({
       equipmentId: eq.id,
-      type: 'preventive',
+      type: ratio >= 1.5 ? 'emergency' : 'preventive',
       status: 'pending',
-      description: `${eq.name}定期维护保养`,
+      description: `${eq.name}定期维护保养（运行${eq.runningHours}h/周期${eq.maintenanceCycle}h）`,
       assignee: '',
-      scheduledDate: eq.nextMaintenanceDate,
+      scheduledDate: new Date().toISOString(),
       completedDate: '',
-      priority: overdue.includes(eq) ? 'high' : 'medium',
+      priority: ratio >= 2 ? 'high' : ratio >= 1.5 ? 'medium' : 'low',
     })
     newOrders.push(order)
   }
@@ -50,7 +41,9 @@ router.post('/auto-generate', (_req: Request, res: Response) => {
   res.json({
     success: true,
     data: newOrders,
-    message: `已自动生成${newOrders.length}条维护工单`,
+    message: newOrders.length > 0
+      ? `已自动生成${newOrders.length}条维护工单`
+      : '没有需要维保的设备（所有超标设备已有未完成工单或无超标设备）',
   })
 })
 
@@ -72,7 +65,28 @@ router.put('/:id/assign', (req: Request, res: Response) => {
     return
   }
 
+  const eq = equipment.find(e => e.id === order.equipmentId)
+  if (eq) {
+    eq.status = 'maintenance'
+  }
+
   const result = updateMaintenanceOrder(id, { assignee, status: 'assigned' })
+  res.json({ success: true, data: result })
+})
+
+router.put('/:id/start', (req: Request, res: Response) => {
+  const { id } = req.params
+  const order = maintenanceOrders.find(m => m.id === id)
+  if (!order) {
+    res.status(404).json({ success: false, error: '未找到该工单' })
+    return
+  }
+  if (order.status !== 'assigned') {
+    res.status(400).json({ success: false, error: '只能开始已分配的工单' })
+    return
+  }
+
+  const result = updateMaintenanceOrder(id, { status: 'in_progress' })
   res.json({ success: true, data: result })
 })
 
